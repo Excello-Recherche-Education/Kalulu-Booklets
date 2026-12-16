@@ -46,7 +46,8 @@ Each pack's `language.db` (SQLite) is the single source of truth for the
 progression: the numbered lessons, the grapheme–phoneme correspondences each
 lesson introduces, and the words, syllables and sentences that become readable
 along the way, and the booklets' own content. The generator reads nothing else
-from a pack, apart from the fonts beside the packs. The database structure is documented in the packs' own
+from a pack, apart from the fonts beside the packs and, for the teacher's pages,
+the pack's Look & Learn and booklet images. The database structure is documented in the packs' own
 [SCHEMA.md](https://github.com/Excello-Recherche-Education/Kalulu-Languages/blob/main/SCHEMA.md).
 
 Because the booklets and the app read the same pack, a change to a language
@@ -74,12 +75,15 @@ Forgot `--recurse-submodules`?
 git submodule update --init --recursive
 ```
 
-The language packs include every app sound, image and video, so the first
-checkout downloads more than a gigabyte. The booklets only need the text data;
-to save time and disk, a shallow checkout is enough:
+The language packs include every app sound, image and video, in Git LFS: a few
+hundred megabytes, nearly all of the checkout. The booklets only need the text
+data and, for the teacher's pages, the pictures; to save time and disk, skip the
+media, as the release workflow does, then fetch the pictures alone:
 
 ```bash
-git clone --recurse-submodules --shallow-submodules https://github.com/Excello-Recherche-Education/Kalulu-Booklets.git
+GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules https://github.com/Excello-Recherche-Education/Kalulu-Booklets.git
+cd Kalulu-Booklets
+git -C kalulu-languages lfs pull --include "*/look_and_learn/images/*,*/booklet_images/*"
 ```
 
 ## Updating the language packs
@@ -154,9 +158,9 @@ only) — and `--version` picks among those:
 | Version | Folder, file | What changes |
 |---|---|---|
 | base | `base/<locale>-booklet-<n>.pdf` | the booklet itself |
-| teacher | `teacher/<locale>-booklet-<n>-teacher.pdf` | before each chapter, a page with its title and its picture (the pack's own booklet image the chapter names, from its `booklet_images/`, else the Look & Learn image of the GP it names), under the same page number as the chapter page, so that a teacher's copy and the pupils' agree. "Version enseignant" on the cover |
+| teacher | `teacher/<locale>-booklet-<n>-teacher.pdf` | before each chapter, a page with its title and its picture (the pack's own booklet image the chapter names, from its `booklet_images/`, else the Look & Learn image of the GP it names), under the same page number as the chapter page, so that a teacher's copy and the pupils' agree. A label on the cover ("Version enseignant" in French) |
 | no writing pages | `no-writing/<locale>-booklet-<n>-no-writing.pdf` | without its writing pages |
-| dyslexia | `dyslexia/<locale>-booklet-<n>-dyslexia.pdf` | bigger, airier text: script at 20 pt with letter and word spacing, more space between lines; words in two columns; a chapter over several pages, its sentences on pages of their own; the fluency test in 3 columns, every item, over as many pages as it takes; a writing ruling with wider lines; page numbers bottom right. "Version différenciée" on the cover, and an adaptations page before the back cover saying what changed |
+| dyslexia | `dyslexia/<locale>-booklet-<n>-dyslexia.pdf` | bigger, airier text: script at 20 pt with letter and word spacing, more space between lines; words in two columns; a chapter over several pages, its sentences on pages of their own; the fluency test in 3 columns, every item, over as many pages as it takes; a writing ruling with wider lines; page numbers bottom right. A label on the cover ("Version différenciée" in French), and an adaptations page before the back cover saying what changed |
 | dyspraxia | `dyspraxia/<locale>-booklet-<n>-dyspraxia.pdf` | as dyslexia, at 24 pt, words one per line, in script only but for its writing pages, which keep their cursive models; the multi-letter graphemes coloured (the chapter's own orange, earlier ones indigo, dark red where two touch and for "qu") and every silent letter grey |
 | adhd | `adhd/<locale>-booklet-<n>-adhd.pdf` | as dyspraxia, with the cursive kept, and no animal drawn: no penguin above the tables, no caterpillar on the writing pages |
 
@@ -173,8 +177,9 @@ The base and no-writing versions are also written **for printing**, as
 and the first, then the second and the second-to-last…), so that the sheets,
 printed on both sides, folded and stapled, read in order. A booklet printed that
 way has a multiple of four pages, which blank pages before the back cover make up.
-The teacher's pictures need the pack's `look_and_learn/images/`, which are in Git
-LFS: without them, the teacher version has no teacher pages, and the build says so.
+The teacher's pictures need the pack's `look_and_learn/images/` and
+`booklet_images/`, which are in Git LFS: without them, the teacher version has no
+teacher pages, and the build says so.
 The adaptations page is written in French only so far: in another language the
 adapted versions have none, and the build says so.
 
@@ -194,7 +199,9 @@ so the folders are inside each zip: the language's PDFs, as the generator writes
 them, and `build-notes.txt`, listing what that pack could not print as asked. By default it
 builds the packs at the commit this repository pins. *languages_ref* builds from
 another branch, tag or commit of Kalulu-Languages instead, for example `main`.
-If one pack fails to build, nothing is published.
+If one pack fails to build, nothing is published. Each release is tagged
+`booklets-<YYYYMMDD>-<run number>` and marked Latest, or Pre-release when
+*prerelease* is ticked.
 
 ### What a booklet holds
 
@@ -251,7 +258,9 @@ godot --headless --path project -s res://addons/gut/gut_cmdln.gd -gexit
 small pack from the schema in `kalulu-languages/schema/`
 (`project/tests/helpers/tiny_pack.gd`), so the submodule must be checked out.
 The rest check it against values written from the Python generator it was
-ported from (`project/tests/fixtures/`); see "How it was ported".
+ported from (`project/tests/fixtures/`); see "How it was ported". The
+**Godot Tests** workflow runs them on every pull request, and the release runs
+them before building.
 
 ## Fonts
 
@@ -297,7 +306,7 @@ The command line is `project/cli/`.
 |---|---|
 | `booklets/booklet_build.gd` | `BookletBuild`: a pack's booklets written as PDF files, with the report the command line prints; `build()` from a pack's folder, `build_pack()` from a `BookletPack` in memory (the Prof Tool's, unsaved edits included) |
 | `fonts/` | `FontFace` (shaping with TextServer, widths, ink, drawing), `FontSet`, `TextSpacing`, `OutlineBounds` |
-| `surface/` | what the layout draws on: `PdfSurface` (the booklet), `CanvasSurface` (the preview), `RecordingSurface` (for tests); `PathCode`, paths built as ReportLab builds them |
+| `surface/` | `DrawingSurface`, what the layout draws on: `PdfSurface` (the booklet), `CanvasSurface` (the preview), `RecordingSurface` (for tests); `PathCode`, paths built as ReportLab builds them |
 | `pdf/` | `PdfWriter` and `OpenTypeInfo`: vector PDF with the fonts embedded whole |
 | `pack/` | `BookletPack`, what the booklets read from a pack, a model that depends on nothing; `BookletPackReader`, which fills it from `language.db` with [godot-sqlite](https://github.com/2shady4u/godot-sqlite) |
 | `content/` | `BookletContent`, what each chapter prints; `BookletText`, how text is cut into words; `BookletVersion` |
@@ -318,7 +327,7 @@ into a PNG, to compare with the PDF by eye (it needs a window, not `--headless`)
 ### How it was ported
 
 The generator was first written in Python, with ReportLab and HarfBuzz, and
-ported to Godot in 2026 (Kalulu-Main's `docs/BOOKLETS-GODOT-PORT.md`). The port
+ported to Godot in 2026. The port
 was checked against it on every pack: the same content, chapter for chapter;
 the same drawing, operation for operation, positions within 0.001 pt; and the
 first release built by Godot, `booklets-20261122-4`, held the same 140 PDFs and
@@ -354,6 +363,8 @@ derived from the language packs, which are published under that same license.
 |---|---|
 | [Kalulu (Frontend)](https://github.com/Excello-Recherche-Education/Kalulu-Frontend) | The Godot-based reading game for children |
 | [Kalulu-Languages](https://github.com/Excello-Recherche-Education/Kalulu-Languages) | The language packs the booklets are generated from |
+| [Kalulu-ProfTool](https://github.com/Excello-Recherche-Education/Kalulu-ProfTool) | The language-pack editor, which carries this generator to preview and build the booklets |
+| [Kalulu-Fonts](https://github.com/Excello-Recherche-Education/Kalulu-Fonts) | Every font Kalulu uses, the booklets' included |
 | [Kalulu-Manuals](https://github.com/Excello-Recherche-Education/Kalulu-Manuals) | Generator for the Kalulu user manuals |
 
 ---
