@@ -101,7 +101,7 @@ git commit -m "Bump language packs"
 
 ## Requirements
 
-- [Godot](https://godotengine.org/) 4.7: the generator is a Godot project,
+- [Godot](https://godotengine.org/) 4.8: the generator is a Godot project,
   `project/`, run from the command line
 - the [godot-sqlite](https://github.com/2shady4u/godot-sqlite) 4.7 binaries,
   which no repository carries (see below)
@@ -138,7 +138,7 @@ godot --headless --no-header --path project -- build fr_FR --booklet 1 --out /tm
 godot --headless --no-header --path project -- build fr_FR --version teacher      # one version only
 ```
 
-`godot` is the Godot 4.7 binary. Godot runs from the `project/` folder, but a
+`godot` is the Godot 4.8 binary. Godot runs from the `project/` folder, but a
 relative path is taken from the folder the command is typed in, and printed as
 given. The command exits with 0 when the booklets are written, 1 when the pack
 has nothing to print, and 2 when it refuses the pack or the arguments.
@@ -294,7 +294,7 @@ accent.
 
 ## The generator's code
 
-The generator is a Godot 4.7 project, `project/`. Its code is
+The generator is a Godot 4.8 project, `project/`. Its code is
 `project/booklets/`, which the
 [Prof Tool](https://github.com/Excello-Recherche-Education/Kalulu-ProfTool)
 copies as it is (since its version 1.5.21), to preview a chapter as it is edited
