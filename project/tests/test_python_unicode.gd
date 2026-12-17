@@ -11,9 +11,10 @@ func test_case_matches_python_one_for_one() -> void:
 	var cases: Dictionary = _fixture()["cases"]
 	var wrong: Array[String] = []
 	for key: String in cases:
-		# Godot follows Unicode 16 here, Python 3.13 Unicode 15.1, which gave
-		# these two no capital: no pack writes with them.
-		if int(key) in [0x019B, 0x0264]:
+		# Godot's case tables are newer than Python 3.13's Unicode 15.1, which
+		# gives these four no capital: Godot 4.7 maps ƛ and ɤ (U+A7DC, U+A7CB),
+		# 4.8 also ɷ and ɼ (U+A7DD, U+A7E2). No pack writes with any of them.
+		if int(key) in [0x019B, 0x0264, 0x0277, 0x027C]:
 			continue
 		var character := String.chr(int(key))
 		var expected_lower: String = cases[key][0]
